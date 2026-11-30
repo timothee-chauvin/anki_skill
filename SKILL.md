@@ -15,7 +15,9 @@ description: Create Anki flashcards from a conversation. Use when the user asks 
    - inform your own understanding of which concepts the user already has cards on, so your new cards can build on that context naturally. This shapes how you phrase a new card — you don't need to re-define a concept the user clearly already knows. It does NOT mean inserting explicit references to other cards in the new card's text. Anki cards do not link to each other; each card stands alone.
    - match the style and tag conventions of existing cards on the same topic
 
-2. **Propose cards**: Based on the conversation or topic, suggest a numbered list of cards. Prefix each card with `**N.**` on its own line (e.g. `**1.**`, `**2.**`) so the user can refer to cards by number when giving feedback. Format each card with **Front** and **Back** on separate lines, with blank lines between paragraphs of the back. Separate cards with `========================`. See the examples at the end of this skill for the exact format.
+2. **Propose cards**: Based on the conversation or topic, suggest a numbered list of cards. Two possibilities regarding how to present the cards to the user:
+   - 3+ cards, or user explicitly asks for an artifact: present the cards in an artifact. Each card is followed by buttons Add, Drop, and Modify, with an input field for the user to give feedback or request changes. You make changes when the user tells you to look at their feedback in the artifact.
+   - Otherwise: present the cards in the chat session. Prefix each card with `**N.**` on its own line (e.g. `**1.**`, `**2.**`) so the user can refer to cards by number when giving feedback. Format each card with **Front** and **Back** on separate lines, with blank lines between paragraphs of the back. Separate cards with `========================`. See the examples at the end of this skill for the exact format.
 
 3. **Iterate**: The user will review and ask for edits, removals, or additions. Revise the list accordingly.
 
