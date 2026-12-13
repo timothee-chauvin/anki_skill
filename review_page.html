@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="claude:search" content="{{SEARCH}}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; each card is a block with its decision row attached at the bottom. */
+:root{
+  color-scheme:light;
+  --bg:#F6F7F5;--surface:#FFFFFF;--ink:#1A2124;--muted:#5B6669;--accent:#0E6B67;--accent-ink:#0A514E;
+  --line:#D3DAD8;--code-bg:#EDF0EE;--front-bg:#EEF3F1;--aside-bg:#E9F0EE;
+  --add:#1B6B3A;--add-bg:#E2F1E7;--drop:#9B2C2C;--drop-bg:#F7E4E2;--modify:#8A4B00;--modify-bg:#FBEFDD;
+  --display:"Source Serif 4",Georgia,serif;--body:"Source Sans 3",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --bg:#12191A;--surface:#1A2325;--ink:#DCE3E0;--muted:#93A09C;--accent:#59BDB6;--accent-ink:#8ED6D0;
+  --line:#2A3538;--code-bg:#1E292B;--front-bg:#1F2C2C;--aside-bg:#1C2A2A;
+  --add:#7CCB96;--add-bg:#1B3024;--drop:#EE9A94;--drop-bg:#3A2020;--modify:#E6B062;--modify-bg:#33281A;
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#12191A;--surface:#1A2325;--ink:#DCE3E0;--muted:#93A09C;--accent:#59BDB6;--accent-ink:#8ED6D0;
+  --line:#2A3538;--code-bg:#1E292B;--front-bg:#1F2C2C;--aside-bg:#1C2A2A;
+  --add:#7CCB96;--add-bg:#1B3024;--drop:#EE9A94;--drop-bg:#3A2020;--modify:#E6B062;--modify-bg:#33281A;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55}
+a{color:var(--accent-ink);overflow-wrap:anywhere}
+main{max-width:74ch;margin:0 auto;padding:32px 18px 96px}
+h1,h2{font-family:var(--display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:2rem}
+h2{font-size:1.35rem;margin-top:2.4rem;padding-top:1rem;border-top:1px solid var(--line)}
+p{margin:.7em 0}
+code{font-family:var(--mono);font-size:.86em;background:var(--code-bg);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.lede{color:var(--muted);margin-top:.6em}
+
+.bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:18px -6px 0;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.tally{display:flex;flex-wrap:wrap;gap:6px;font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums}
+.pill{padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.pill.add{color:var(--add);background:var(--add-bg);border-color:transparent}
+.pill.drop{color:var(--drop);background:var(--drop-bg);border-color:transparent}
+.pill.modify{color:var(--modify);background:var(--modify-bg);border-color:transparent}
+.bar .grow{flex:1 1 auto}
+#store{font-size:.85rem;color:var(--muted);flex:1 1 100%}
+
+.card{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;margin:1.3em 0;background:var(--surface);overflow:hidden}
+.card[data-decision="add"]{border-left-color:var(--add)}
+.card[data-decision="drop"]{border-left-color:var(--drop)}
+.card[data-decision="modify"]{border-left-color:var(--modify)}
+.card[data-decision="drop"] .front,.card[data-decision="drop"] .back{opacity:.5}
+.card .n{font-family:var(--mono);font-size:12px;color:var(--accent);padding:8px 14px 0}
+.label{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:2px}
+.front{background:var(--front-bg);padding:8px 14px 10px;font-weight:600}
+.back{padding:10px 14px 12px;font-size:.96em}
+.back p{margin:.55em 0}
+.back.current{border-bottom:1px dashed var(--line);color:var(--muted)}
+.why{border-top:1px dashed var(--line);padding:8px 14px;font-size:.88em;color:var(--muted);background:var(--aside-bg)}
+
+.decide{border-top:1px solid var(--line);padding:10px 14px 12px;display:grid;gap:8px}
+.choices{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:600 .9rem var(--body);padding:6px 16px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[data-choice="add"][aria-pressed="true"]{background:var(--add-bg);color:var(--add);border-color:var(--add)}
+button[data-choice="drop"][aria-pressed="true"]{background:var(--drop-bg);color:var(--drop);border-color:var(--drop)}
+button[data-choice="modify"][aria-pressed="true"]{background:var(--modify-bg);color:var(--modify);border-color:var(--modify)}
+.saved{font-size:.8rem;color:var(--muted);margin-left:auto}
+.saved.err{color:var(--drop)}
+textarea{width:100%;min-height:2.6em;font:inherit;font-size:.92rem;padding:7px 9px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+#copyout{display:none;margin-top:10px}
+#copyout.on{display:block}
+#copyout textarea{min-height:9em;font-family:var(--mono);font-size:.8rem}
+</style>
+</head>
+<body>
+<main>
+<div class="eyebrow">Anki · proposed {{DATE}} · nothing is added yet</div>
+<h1>{{TITLE}}</h1>
+<p class="lede">{{LEDE}}</p>
+
+<div class="bar">
+  <div class="tally" id="tally" aria-live="polite"></div>
+  <span class="grow"></span>
+  <button type="button" id="copy">Copy decisions</button>
+  <div id="store">Connecting to saved decisions…</div>
+</div>
+<div id="copyout"><label class="label" for="copytext">Copy this and paste it in the chat</label><textarea id="copytext" readonly></textarea></div>
+
+<div id="cards"></div>
+</main>
+
+<script>
+// One object per card, in display order:
+//   id      stable slug: it is the key of the saved decision, so never rename it after publishing
+//   group   optional section heading; cards sharing a heading must be consecutive
+//   front   plain text
+//   back    the exact HTML that will go into the card (<div>, <br>, <a href>, <b>, <code>...)
+//   why     optional note to the reviewer (plain text): where a number comes from, a caveat, a choice to make
+//   note_id + current   only for an edit to an existing note: its id and its current back HTML;
+//                       `back` is then the proposed replacement
+const CARDS = [/*CARDS*/];
+
+const LABELS = { add: "Add", drop: "Drop", modify: "Modify" };
+const state = new Map(CARDS.map(c => [c.id, { decision: "", feedback: "", stored: null, queue: Promise.resolve() }]));
+const els = new Map();
+let db = null;
+
+function el(tag, attrs, text) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+const newCards = CARDS.filter(c => !c.note_id);
+const tag = card => card.note_id ? "edit of note " + card.note_id : String(newCards.indexOf(card) + 1);
+
+function renderCard(card) {
+  const root = el("section", { class: "card", id: card.id, "data-decision": "" });
+  root.append(el("div", { class: "n" }, tag(card)));
+  const front = el("div", { class: "front" });
+  front.append(el("span", { class: "label" }, "front"), document.createTextNode(card.front));
+  root.append(front);
+  if (card.current) {
+    const cur = el("div", { class: "back current" });
+    cur.innerHTML = '<span class="label">back now</span>' + card.current;
+    root.append(cur);
+  }
+  const back = el("div", { class: "back" });
+  back.innerHTML = `<span class="label">${card.current ? "back proposed" : "back"}</span>` + card.back;
+  root.append(back);
+  if (card.why) root.append(el("div", { class: "why" }, card.why));
+
+  const decide = el("div", { class: "decide" });
+  const choices = el("div", { class: "choices" });
+  const buttons = {};
+  for (const choice of Object.keys(LABELS)) {
+    const b = el("button", { type: "button", "data-choice": choice, "aria-pressed": "false" }, LABELS[choice]);
+    b.addEventListener("click", () => choose(card.id, choice));
+    buttons[choice] = b;
+    choices.append(b);
+  }
+  const saved = el("span", { class: "saved", "aria-live": "polite" });
+  choices.append(saved);
+  const box = el("textarea", { id: "fb-" + card.id, rows: "2", placeholder: "What to change (saved when you leave the box)", "aria-label": "Feedback on: " + card.front });
+  box.addEventListener("input", () => { state.get(card.id).feedback = box.value; });
+  box.addEventListener("change", () => save(card.id));
+  decide.append(choices, box);
+  root.append(decide);
+  els.set(card.id, { root, buttons, saved, box });
+  return root;
+}
+
+function paint(id) {
+  const s = state.get(id), e = els.get(id);
+  e.root.setAttribute("data-decision", s.decision);
+  for (const [choice, b] of Object.entries(e.buttons)) b.setAttribute("aria-pressed", String(s.decision === choice));
+}
+
+function paintTally() {
+  const counts = { add: 0, drop: 0, modify: 0, "": 0 };
+  for (const s of state.values()) counts[s.decision] += 1;
+  const tally = document.getElementById("tally");
+  tally.replaceChildren(
+    el("span", { class: "pill add" }, counts.add + " add"),
+    el("span", { class: "pill drop" }, counts.drop + " drop"),
+    el("span", { class: "pill modify" }, counts.modify + " modify"),
+    el("span", { class: "pill" }, counts[""] + " undecided")
+  );
+}
+
+function choose(id, choice) {
+  const s = state.get(id);
+  s.decision = s.decision === choice ? "" : choice;
+  paint(id);
+  paintTally();
+  save(id);
+}
+
+function save(id) {
+  const s = state.get(id), e = els.get(id);
+  if (!db) return;
+  s.queue = s.queue.then(async () => {
+    const body = { decision: s.decision, feedback: s.feedback };
+    if (s.stored && s.stored.decision === body.decision && s.stored.feedback === body.feedback) return;
+    e.saved.className = "saved";
+    e.saved.textContent = "Saving…";
+    try {
+      await db.doc("decisions/" + id).set(body);
+      s.stored = body;
+      e.saved.textContent = "Saved";
+    } catch (err) {
+      e.saved.className = "saved err";
+      e.saved.textContent = "Not saved. Use Copy decisions instead.";
+    }
+  });
+}
+
+function summaryText() {
+  return CARDS.map(c => {
+    const s = state.get(c.id);
+    return `${tag(c)}. ${c.front}\n   ${s.decision || "undecided"}${s.feedback ? ": " + s.feedback : ""}`;
+  }).join("\n");
+}
+
+document.getElementById("copy").addEventListener("click", async () => {
+  const text = summaryText();
+  const button = document.getElementById("copy");
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = "Copied";
+    setTimeout(() => { button.textContent = "Copy decisions"; }, 1500);
+  } catch (err) {
+    const out = document.getElementById("copytext");
+    out.value = text;
+    document.getElementById("copyout").classList.add("on");
+    out.focus();
+    out.select();
+  }
+});
+
+const host = document.getElementById("cards");
+let heading = null;
+for (const card of CARDS) {
+  if (card.group && card.group !== heading) host.append(el("h2", {}, heading = card.group));
+  host.append(renderCard(card));
+}
+paintTally();
+
+function applyStored(id, data) {
+  const s = state.get(id), e = els.get(id);
+  if (!s || !data) return;
+  const decision = Object.hasOwn(LABELS, data.decision) ? data.decision : "";
+  const feedback = typeof data.feedback === "string" ? data.feedback : "";
+  const boxDirty = s.stored ? s.feedback !== s.stored.feedback : s.feedback !== "";
+  s.stored = { decision, feedback };
+  s.decision = decision;
+  if (!boxDirty && document.activeElement !== e.box) {
+    s.feedback = feedback;
+    e.box.value = feedback;
+  }
+  paint(id);
+}
+
+(async () => {
+  const store = document.getElementById("store");
+  const noStore = "Decisions can't be saved from this view. Use Copy decisions and paste them in the chat.";
+  db = await window.claude?.use("db") ?? null;
+  if (!db) { store.textContent = noStore; return; }
+  const timer = setTimeout(() => { store.textContent = "Saved decisions can't be reached yet. Your clicks still register here; Copy decisions works meanwhile."; }, 10000);
+  db.collection("decisions").onSnapshot(snap => {
+    for (const doc of snap.docs) applyStored(doc.id, doc.data());
+    paintTally();
+    if (!snap.metadata.fromCache) {
+      clearTimeout(timer);
+      store.textContent = "Decisions and feedback are saved here for Claude to read.";
+    }
+  }, () => {
+    clearTimeout(timer);
+    db = null;
+    store.textContent = noStore;
+  });
+})();
+</script>
+</body>
+</html>

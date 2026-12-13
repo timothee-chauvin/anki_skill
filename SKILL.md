@@ -16,7 +16,7 @@ description: Create Anki flashcards from a conversation. Use when the user asks 
    - match the style and tag conventions of existing cards on the same topic
 
 2. **Propose cards**: Based on the conversation or topic, suggest a numbered list of cards. Two possibilities regarding how to present the cards to the user:
-   - 3+ cards, or user explicitly asks for an artifact: present the cards in an artifact. Each card is followed by buttons Add, Drop, and Modify, with an input field for the user to give feedback or request changes. You make changes when the user tells you to look at their feedback in the artifact.
+   - 3+ cards, or user explicitly asks for an artifact: present the cards in an artifact. Each card is followed by buttons Add, Drop, and Modify, with an input field for the user to give feedback or request changes. You make changes when the user tells you to look at their feedback in the artifact. Build it as described in "Review page" below.
    - Otherwise: present the cards in the chat session. Prefix each card with `**N.**` on its own line (e.g. `**1.**`, `**2.**`) so the user can refer to cards by number when giving feedback. Format each card with **Front** and **Back** on separate lines, with blank lines between paragraphs of the back. Separate cards with `========================`. See the examples at the end of this skill for the exact format.
 
 3. **Iterate**: The user will review and ask for edits, removals, or additions. Revise the list accordingly.
@@ -32,6 +32,16 @@ description: Create Anki flashcards from a conversation. Use when the user asks 
    - Clean up: `rm -rf $TMPDIR`
 
 5. **Confirm**: Report how many cards were added.
+
+### Review page
+
+The page is `review_page.html`, next to this file (`~/prog/AI/anki/review_page.html`). Copy it; don't design a new one, and don't look for an earlier batch to imitate.
+
+1. Copy it to a temp dir as `index.html` and fill in `{{TITLE}}` (twice; "Anki Batch: <topic>"), `{{DATE}}` (today), `{{LEDE}}` (one sentence: how many new cards and edits), `{{SEARCH}}` (2 to 4 plain sentences describing the page) and the `CARDS` array, whose shape is documented above it in the file. Write each `back` as the exact HTML that will go into the card, so that adding an approved card is a copy, not a rewrite.
+2. Publish it as a new artifact titled like `{{TITLE}}`, then declare its capabilities as `{"db": {}, "user": {}}`. Publish first, declare second: the publish warns that `db` is undeclared, which is expected. Without the declaration the page shows the cards but can't save decisions.
+3. Give the user the link. Each decision is saved as the document `decisions/<card id>` = `{decision: "add" | "drop" | "modify" | "", feedback: "<text>"}`.
+4. When the user tells you to read their feedback, list the artifact's `decisions` collection. Where saving is unavailable, the page tells the user to press "Copy decisions" and paste the result in the chat: treat that text the same way.
+5. Apply it: add the `add` cards (step 4 above), leave out the `drop` ones, revise the `modify` ones and republish the page keeping every card's `id` (the saved decisions are keyed on it). A card with no decision is not approved.
 
 ### Updating existing cards
 
